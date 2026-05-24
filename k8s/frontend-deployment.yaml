@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-logging-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llm-logging-frontend
+  template:
+    metadata:
+      labels:
+        app: llm-logging-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: llm-logging-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5173
+          env:
+            - name: VITE_API_URL
+              value: http://llm-logging.local

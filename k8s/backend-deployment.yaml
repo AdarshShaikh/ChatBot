@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-logging-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: llm-logging-backend
+  template:
+    metadata:
+      labels:
+        app: llm-logging-backend
+    spec:
+      containers:
+        - name: backend
+          image: llm-logging-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - secretRef:
+                name: llm-logging-secrets
+            - configMapRef:
+                name: llm-logging-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10

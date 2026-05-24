@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MessageRole {
+  user
+  assistant
+  system
+}
+
+enum InferenceStatus {
+  success
+  error
+  cancelled
+}
+
+model Conversation {
+  id        String    @id @default(uuid()) @db.Uuid
+  title     String
+  sessionId String?
+  cancelled Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
+  logs      InferenceLog[]
+
+  @@index([createdAt])
+  @@index([updatedAt])
+}
+
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @db.Uuid
+  role           MessageRole
+  content        String
+  tokenCount     Int?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model Provider {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  baseUrl   String?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  logs      InferenceLog[]
+}
+
+model InferenceLog {
+  id              String          @id @default(uuid()) @db.Uuid
+  requestId       String          @unique @db.Uuid
+  sessionId       String?
+  conversationId  String?         @db.Uuid
+  providerId      String?         @db.Uuid
+  provider        String
+  model           String
+  promptPreview   String?
+  responsePreview String?
+  inputTokens     Int?
+  outputTokens    Int?
+  totalTokens     Int?
+  latencyMs       Int
+  status          InferenceStatus
+  errorMessage    String?
+  httpStatusCode  Int?
+  startedAt       DateTime
+  completedAt     DateTime?
+  createdAt       DateTime        @default(now())
+  conversation    Conversation?   @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  providerRef     Provider?       @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([provider, createdAt])
+  @@index([conversationId])
+}
+
+model ErrorLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  requestId      String?  @db.Uuid
+  conversationId String?  @db.Uuid
+  source         String
+  message        String
+  stack          String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([source])
+}
